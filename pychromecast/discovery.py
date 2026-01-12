@@ -575,6 +575,15 @@ class CastBrowser:
 
     A shared zeroconf instance can be passed as zeroconf_instance. If no
     instance is passed, a new instance will be created.
+
+    Thread Safety
+    -------------
+    This class is thread-safe:
+
+    - The devices dict is protected by an internal lock (_services_lock)
+    - Callbacks (add_cast, update_cast, remove_cast) may be invoked from
+      the zeroconf service browser thread or the HostBrowser polling thread
+    - start_discovery() and stop_discovery() can be called from any thread
     """
 
     def __init__(

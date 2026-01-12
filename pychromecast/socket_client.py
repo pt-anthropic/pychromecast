@@ -161,6 +161,18 @@ class SocketClient(threading.Thread, CastStatusListener):
     :param zconf: A zeroconf instance, needed if a list of services is passed.
                   The zeroconf instance may be obtained from the browser returned by
                   pychromecast.start_discovery().
+
+    Thread Safety
+    -------------
+    This class is designed to be used from multiple threads:
+
+    - The socket communication runs in a dedicated background thread (started via start())
+    - Public methods like send_message(), register_handler(), and unregister_handler()
+      are safe to call from any thread
+    - Callbacks registered via register_handler() are invoked from the socket thread
+    - The disconnect() and join() methods can be called from any thread to stop the
+      socket thread
+    - Internal state is protected by the selector and threading.Event mechanisms
     """
 
     # pylint: disable-next=too-many-arguments

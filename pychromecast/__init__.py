@@ -5,11 +5,13 @@ PyChromecast: remote control your Chromecast
 from __future__ import annotations
 
 from collections.abc import Callable
+import functools
 import logging
 import fnmatch
 from threading import Event
 import threading
 from typing import TYPE_CHECKING, Literal, cast, overload
+import warnings
 from uuid import UUID
 
 import zeroconf
@@ -34,7 +36,27 @@ from .error import NotConnected, RequestTimeout
 from .models import CastInfo, HostServiceInfo, MDNSServiceInfo
 from .response_handler import WaitResponse
 
-__all__ = ("get_chromecasts", "Chromecast")
+__all__ = (
+    # Main classes
+    "Chromecast",
+    # Discovery functions and classes
+    "get_chromecasts",
+    "get_listed_chromecasts",
+    "get_chromecast_from_host",
+    "get_chromecast_from_cast_info",
+    "discover_chromecasts",
+    "start_discovery",
+    "stop_discovery",
+    "CastBrowser",
+    "SimpleCastListener",
+    # Status classes
+    "CastStatus",
+    "CastStatusListener",
+    # Models
+    "CastInfo",
+    # Controllers
+    "MediaController",
+)
 
 IDLE_APP_ID = "E8C28D3C"
 IGNORE_CEC: list[str] = []
@@ -69,8 +91,27 @@ def get_chromecast_from_host(
     )
 
 
+def _deprecated_alias(
+    new_name: str, new_func: Callable[..., Chromecast]
+) -> Callable[..., Chromecast]:
+    """Create a deprecated alias for a function."""
+
+    @functools.wraps(new_func)
+    def wrapper(*args: object, **kwargs: object) -> Chromecast:
+        warnings.warn(
+            f"{wrapper.__name__} is deprecated, use {new_name} instead",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return new_func(*args, **kwargs)
+
+    return wrapper
+
+
 # Alias for backwards compatibility
-_get_chromecast_from_host = get_chromecast_from_host  # pylint: disable=invalid-name
+_get_chromecast_from_host = _deprecated_alias(
+    "get_chromecast_from_host", get_chromecast_from_host
+)
 
 
 def get_chromecast_from_cast_info(
@@ -92,8 +133,8 @@ def get_chromecast_from_cast_info(
 
 
 # Alias for backwards compatibility
-_get_chromecast_from_service = (  # pylint: disable=invalid-name
-    get_chromecast_from_cast_info
+_get_chromecast_from_service = _deprecated_alias(
+    "get_chromecast_from_cast_info", get_chromecast_from_cast_info
 )
 
 

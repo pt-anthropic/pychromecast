@@ -1,5 +1,6 @@
 """Choose a controller and quick play"""
 
+from collections.abc import Callable
 from typing import Any
 
 from . import Chromecast
@@ -16,8 +17,24 @@ from .controllers.shaka import ShakaController
 from .controllers.nrktv import NrkTvController
 from .controllers.nrkradio import NrkRadioController
 
+# Registry mapping app names to their controller factory functions.
+# Each factory takes no arguments and returns a QuickPlayController instance.
+CONTROLLER_REGISTRY: dict[str, Callable[[], QuickPlayController]] = {
+    "bbciplayer": BbcIplayerController,
+    "bbcsounds": BbcSoundsController,
+    "bubbleupnp": BubbleUPNPController,
+    "default_media_receiver": DefaultMediaReceiverController,
+    "homeassistant_media": HomeAssistantMediaController,
+    "supla": SuplaController,
+    "yleareena": YleAreenaController,
+    "youtube": YouTubeController,
+    "shaka": ShakaController,
+    "nrktv": NrkTvController,
+    "nrkradio": NrkRadioController,
+}
 
-def quick_play(  # pylint:disable=too-many-branches
+
+def quick_play(
     cast: Chromecast,
     app_name: str,
     data: dict[str, Any],
@@ -65,32 +82,14 @@ def quick_play(  # pylint:disable=too-many-branches
             "BUFFERED" or "LIVE"
     """
 
-    controller: QuickPlayController
-    if app_name == "bbciplayer":
-        controller = BbcIplayerController()
-    elif app_name == "bbcsounds":
-        controller = BbcSoundsController()
-    elif app_name == "bubbleupnp":
-        controller = BubbleUPNPController()
-    elif app_name == "default_media_receiver":
-        controller = DefaultMediaReceiverController()
-    elif app_name == "homeassistant_media":
-        controller = HomeAssistantMediaController()
-    elif app_name == "supla":
-        controller = SuplaController()
-    elif app_name == "yleareena":
-        controller = YleAreenaController()
-    elif app_name == "youtube":
-        controller = YouTubeController()
-    elif app_name == "shaka":
-        controller = ShakaController()
-    elif app_name == "nrktv":
-        controller = NrkTvController()
-    elif app_name == "nrkradio":
-        controller = NrkRadioController()
-    else:
-        raise NotImplementedError()
+    if app_name not in CONTROLLER_REGISTRY:
+        supported_apps = ", ".join(sorted(CONTROLLER_REGISTRY.keys()))
+        raise NotImplementedError(
+            f"App '{app_name}' is not supported. "
+            f"Supported apps: {supported_apps}"
+        )
 
+    controller: QuickPlayController = CONTROLLER_REGISTRY[app_name]()
     cast.register_handler(controller)
 
     try:
